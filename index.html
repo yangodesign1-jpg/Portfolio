@@ -350,7 +350,17 @@ p{margin:0}
 
 /* placeholder cover, drawn: a file label waiting for the real picture */
 .cover{position:relative;width:100%;height:100%;background:var(--c,var(--f1)) var(--grain-dark);display:flex;flex-direction:column;justify-content:space-between;padding:18px;overflow:hidden;color:var(--ink)}
-.cover.has-img{padding:0;justify-content:center}.cover.has-img img{display:block;width:100%;height:100%;object-fit:contain}
+.cover.has-img{padding:0;justify-content:center}.cover.has-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:46% 55%}
+/* real pictures inside the book (car wrap, 2026-11-29) */
+.bfig{margin:0;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.bfig img{display:block;width:100%;min-height:0;max-height:100%;object-fit:contain}
+.bfig figcaption{font-size:13px;color:var(--ink-soft)}
+.pg-dark{background:#2F2B2C;color:#F4F3F1}.pg-dark .folio,.pg-dark figcaption{color:rgba(244,243,241,.7)}
+.bnote{font-size:clamp(14px,1.1vw,16px)!important;color:var(--ink-soft)}
+.turn{position:relative;width:100%;aspect-ratio:4/3;max-height:100%;margin-block:auto;background:#ED1C26;border-radius:6px;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.turn.drag{cursor:grabbing}
+.turn img{position:absolute;top:50%;left:50%;width:41.5%;height:auto;transform:translate(-50%,-50%);opacity:0;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 82%,transparent);mask-image:radial-gradient(closest-side,#000 82%,transparent)}
+.turn img:nth-child(2n){width:92%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
 .cover .ct{font-size:clamp(22px,2.4vw,34px);font-weight:600;letter-spacing:calc(-.03em + var(--lsx));line-height:.95}
 .cover .cm{font-size:13px;color:var(--ink-soft)}
 .cover .big{position:absolute;inset-inline-end:-.08em;bottom:-.22em;font-size:9em;font-weight:600;letter-spacing:calc(-.06em + var(--lsx));line-height:1;opacity:.13;direction:ltr}
@@ -894,7 +904,7 @@ const FOLDERS = [ // the four subjects agreed with the user, 2026-11-16: sorted 
       {y:'',he:{t:'הזמנה לתערוכה',d:'הזמנה ופוסטר לתערוכה.',k:'פוסטר'},en:{t:'Exhibition invitation',d:'Invitation and poster for an exhibition.',k:'Poster'}}]},
   {c:'--f3', he:{n:'חללים ועטיפות',lead:'עבודות גדולות שעומדות בעולם: עטיפות, קירות ושילוט.'}, en:{n:'Spaces & wraps',lead:'Big work that stands in the world: wraps, walls and signs.'},
     items:[
-      {y:'',img:'works/car-wrap.webp',bg:'#2F2B2C',he:{t:'עטיפה לרכב',d:'עיצוב עטיפה מלאה לרכב, מהחזית ועד הדלת האחורית.',k:'עטיפת רכב'},en:{t:'Car wrap',d:'A full wrap designed for the car, from the front to the tailgate.',k:'Vehicle wrap'}},
+      {y:'2025',img:'works/car-wrap.webp',bg:'#2F2B2C',book:'car',he:{t:'עטיפה לרכב',d:'עטיפה מלאה לשברולט טראוורס: שני הצדדים, החזית, האחור ומכסה המנוע. העיצוב נבנה על תבנית מדויקת של הרכב, כך שכל קו נופל על הדלתות ועל קשתות הגלגלים.',k:'עטיפת רכב'},en:{t:'Car wrap',d:'A full wrap for a Chevrolet Traverse: both sides, the front, the back and the bonnet. The design is built on an exact template of the car, so every line lands on the doors and the wheel arches.',k:'Vehicle wrap'}},
       {y:'',he:{t:'קיר מעוצב',d:'קיר עם צורות קאפה בתלת מימד.',k:'קיר'},en:{t:'Designed wall',d:'A wall built with 3D foam-board shapes.',k:'Wall'}},
       {y:'',he:{t:'קמפיין חוצות',d:'תחנות אוטובוס ושלטי חוצות.',k:'שילוט'},en:{t:'Outdoor campaign',d:'Bus stops and billboards.',k:'Signage'}}]},
   {c:'--f4', he:{n:'אמנות ואיור',lead:'קנבסים, איור דיגיטלי ורישום. הצד שבו אני מציירת בשביל עצמי.'}, en:{n:'Art & illustration',lead:'Canvases, digital art and drawing. The side where I draw for myself.'},
@@ -1162,7 +1172,24 @@ const ui = document.getElementById('bookUi'), closeBtn = document.getElementById
 const prevB = document.getElementById('prev'), nextB = document.getElementById('next'), pos = document.getElementById('pos');
 let cur = null, spread = 0, busy = false, opener = null;
 
+const fig = (src, cap, cls='') => `<figure class="bfig ${cls}"><img src="${src}" alt="${esc(cap)}" decoding="async"><figcaption>${esc(cap)}</figcaption></figure>`;
+// the car wrap (2026-11-29): her photo, the empty template against her design, and a turntable made from her four flat views
+function carPages(f, it){
+  const L = lang, he = L === 'he';
+  const c = he ? {photo:'התוצאה',tpl:'התבנית: הרכב כפי שהגיע',des:'העיצוב על אותה תבנית',turn:'גררו כדי לסובב',sheet:'כל המבטים',spec:'שברולט טראוורס · אורך 5,189 מ״מ · בלי הגג',bt:'מהתבנית לכביש',bp:'קודם מודדים, אחר כך מציירים. כל מבט של הרכב מקבל את העיצוב בנפרד, והקווים הצהובים ממשיכים מצד לצד.'}
+                : {photo:'The result',tpl:'The template: the car as it came',des:'The design on the same template',turn:'Drag to turn',sheet:'Every view',spec:'Chevrolet Traverse · 5,189 mm long · roof left bare',bt:'From template to road',bp:'Measure first, then draw. Each view of the car gets the design on its own, and the yellow lines carry on from side to side.'};
+  const views = ['front','sideL','back','sideR'].map(v => `<img src="works/car-turn-${v}.webp" alt="" decoding="async">`).join('');
+  return [
+    [`<div class="pg"><span class="meta">${esc(f[L].n)} · ${it.y}</span><h3 id="book-title">${esc(it[L].t)}</h3><p>${esc(it[L].d)}</p><span class="folio">1</span></div>`,
+     `<div class="pg pg-dark">${fig(it.img, c.photo, 'fill')}<span class="folio">2</span></div>`],
+    [`<div class="pg"><span class="meta">${esc(c.bt)}</span>${fig('works/car-wrap-template.webp', c.tpl)}<span class="folio">3</span></div>`,
+     `<div class="pg"><span class="meta">&nbsp;</span>${fig('works/car-wrap-side.webp', c.des)}<p class="bnote">${esc(c.bp)}</p><span class="folio">4</span></div>`],
+    [`<div class="pg"><span class="meta">${esc(c.turn)}</span><div class="turn" role="img" aria-label="${esc(it[L].t)}">${views}</div><span class="folio">5</span></div>`,
+     `<div class="pg">${fig('works/car-wrap-sheet.webp', c.sheet)}<p class="bnote">${esc(c.spec)}</p><span class="folio">6</span></div>`]
+  ];
+}
 function pages(f, it){
+  if (it.book === 'car') return carPages(f, it);
   const L = lang, t = T[L];
   const art = `<div class="art">${coverHTML(f, it)}</div>`;
   return [
@@ -1176,9 +1203,45 @@ function pages(f, it){
 }
 function paint(){
   const P = pages(cur.f, cur.it)[spread];
-  pStart.innerHTML = P[0]; pEnd.innerHTML = P[1];
+  pStart.innerHTML = P[0]; pEnd.innerHTML = P[1]; turnStart();
   pos.textContent = `${spread + 1} / 3`;
   prevB.disabled = spread === 0; nextB.disabled = spread === 2;
+}
+/* turntable: four flat views of the car; one fades and narrows while the next opens, like the car turning on a plate.
+   It turns slowly on its own and follows a finger or the mouse when dragged. */
+let turnRAF = 0, turnLast = 0;
+function turnDraw(el){
+  const a = ((+el.dataset.a % 360) + 360) % 360, seg = Math.floor(a / 90), t = (a % 90) / 90;
+  const u = Math.max(0, (t - .45) / .55), e = u * u * (3 - 2 * u), imgs = el.children; // each view rests a moment before the car turns on
+  for (let i = 0; i < imgs.length; i++) {
+    let o = 0, sx = 1;
+    if (i === seg) { o = 1 - e; sx = 1 - .55 * e; }
+    else if (i === (seg + 1) % 4) { o = e; sx = .45 + .55 * e; }
+    imgs[i].style.opacity = o; imgs[i].style.transform = `translate(-50%,-50%) scaleX(${sx})`;
+  }
+}
+function turnStart(){
+  document.querySelectorAll('#book .turn').forEach(el => {
+    if (el.dataset.a == null) el.dataset.a = 0;
+    turnDraw(el);
+    if (el.dataset.w) return; el.dataset.w = 1;
+    let x0 = null, a0 = 0;
+    el.addEventListener('pointerdown', ev => { x0 = ev.clientX; a0 = +el.dataset.a; el.classList.add('drag'); el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', ev => { if (x0 == null) return; el.dataset.a = a0 - (ev.clientX - x0) * .6; turnDraw(el); });
+    const up = () => { x0 = null; el.classList.remove('drag'); el.dataset.held = Date.now(); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el._drag = () => x0 != null;
+  });
+  if (reduce || turnRAF) return;
+  turnLast = performance.now();
+  const tick = now => {
+    const dt = Math.min(64, now - turnLast); turnLast = now;
+    const els = [...document.querySelectorAll('#book .turn')];
+    if (layer.hidden || !els.length) { turnRAF = 0; return; }
+    els.forEach(el => { if (el._drag && el._drag()) return; if (Date.now() - (+el.dataset.held || 0) < 2500) return; el.dataset.a = +el.dataset.a + dt * .036; turnDraw(el); });
+    turnRAF = requestAnimationFrame(tick);
+  };
+  turnRAF = requestAnimationFrame(tick);
 }
 function narrow(){ return innerWidth <= 720; }
 function turn(dir){
